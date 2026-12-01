@@ -71,6 +71,28 @@ npm run dev
 | 技术支撑 | `tech_support` | 支撑记录 | 技术类型、支撑事项、投入设备 |
 | 对外联络 | `liaison` | 联络记录 | 联络对象、联络事项、联络方式 |
 
+## 器材领用（装备缺口 → 可领器材 → 领用凭单）
+
+队伍调度不再只能看装备清单文字，可以从调度单的装备缺口直接定位可领器材：
+
+- `POST /api/equipment/search`：按**出动时段**和**用途**检索能投入的整套器材。
+  结果分三类：`items`（可领）、`excluded`（逐条给原因：已撤出 / 维修中 / 只作备用部件 / 已被占用）、
+  `unverified`（手工登记的历史台账，逐条说明用途、出动时段、是否整套等哪些条件尚未查证，原始记录不改）。
+- `GET /api/equipment/deploy/{id}/gap`：从调度单的出动时间和装备用途发起同一检索。
+- `POST /api/equipment/claims`：选中一套器材后出具**器材领用凭单**。一套器材同一时间只有一个交接人；
+  同一交接人中断后重试会回到原凭单（也可显式带 `resume_claim_id`），不会重复开单。
+- `POST /api/equipment/claims/{id}/deliver`：实际交付，把设备清单和经办人同步到关联调度单的出动记录。
+- `POST /api/equipment/claims/{id}/withdraw`：撤出在申领过程中到达时，凭单转为“待换器材”，
+  出动前必须明确是否已找到能代替的整机；原器材不能再用于交付。
+- `POST /api/equipment/claims/{id}/replace`：按原出动条件换下一套整机，继续同一张凭单并保留经办人。
+- `GET /api/equipment/claims?team_deploy_id=`、`POST /api/equipment/claims/lookup`：
+  刷新后仍能查到这笔领用由谁办理。
+- `POST /api/equipment/tech-support/{id}/confirm`：技术支撑确认投入时核对领用凭单，
+  不能以任何已撤器材补足缺口，也不能给第二队开出同时有效的投入结果。
+
+器材台账与领用凭单存放在 `equipment_ledger` / `equipment_claim` 两张独立表，
+`GET /api/health` 的 `modules` 仍只统计 20 个业务模块。
+
 ## 约定
 
 - 全部模块共享`frontend/src/views/WorkbenchView.vue|tsx`和一套资源路由。

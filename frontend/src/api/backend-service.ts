@@ -104,3 +104,138 @@ export async function checkStock(material: string, quantity: number): Promise<St
   if (!response.ok) throw new Error('储量查询失败')
   return await response.json()
 }
+
+// 器材调度：可领筛选、领用凭单、交接与撤出
+
+export type EquipmentSearchInput = {
+  keyword?: string
+  purpose?: string
+  window_start?: string
+  window_end?: string
+}
+
+export async function searchEquipment(
+  input: EquipmentSearchInput,
+): Promise<Record<string, unknown>> {
+  const response = await request('/api/equipment/search', {
+    method: 'POST',
+    body: JSON.stringify({ values: input }),
+  })
+  if (!response.ok) throw new Error('器材筛选失败')
+  return await response.json()
+}
+
+export async function listClaims(teamDeployId?: number): Promise<{
+  items: Array<Record<string, unknown>>
+  total: number
+}> {
+  const query = teamDeployId ? `?team_deploy_id=${teamDeployId}` : ''
+  const response = await request(`/api/equipment/claims${query}`)
+  if (!response.ok) throw new Error('领用凭单读取失败')
+  return await response.json()
+}
+
+export async function createClaim(values: Record<string, unknown>): Promise<ActionResult> {
+  const response = await request('/api/equipment/claims', {
+    method: 'POST',
+    body: JSON.stringify({ values }),
+  })
+  return await response.json()
+}
+
+export async function deliverClaim(
+  claimId: number,
+  values: Record<string, unknown>,
+): Promise<ActionResult> {
+  const response = await request(`/api/equipment/claims/${claimId}/deliver`, {
+    method: 'POST',
+    body: JSON.stringify({ values }),
+  })
+  return await response.json()
+}
+
+export async function replaceClaim(
+  claimId: number,
+  values: Record<string, unknown>,
+): Promise<ActionResult> {
+  const response = await request(`/api/equipment/claims/${claimId}/replace`, {
+    method: 'POST',
+    body: JSON.stringify({ values }),
+  })
+  return await response.json()
+}
+
+export async function cancelClaim(
+  claimId: number,
+  values: Record<string, unknown>,
+): Promise<ActionResult> {
+  const response = await request(`/api/equipment/claims/${claimId}/cancel`, {
+    method: 'POST',
+    body: JSON.stringify({ values }),
+  })
+  return await response.json()
+}
+
+export async function withdrawLedger(ledgerId: number, reason: string): Promise<ActionResult> {
+  const response = await request(`/api/equipment/ledger/${ledgerId}/withdraw`, {
+    method: 'POST',
+    body: JSON.stringify({ values: { 撤出原因: reason } }),
+  })
+  return await response.json()
+}
+
+export async function confirmTechSupport(
+  entryId: number,
+  claimId: number,
+): Promise<ActionResult> {
+  const response = await request(`/api/equipment/tech-support/${entryId}/confirm`, {
+    method: 'POST',
+    body: JSON.stringify({ values: { claim_id: claimId } }),
+  })
+  return await response.json()
+}
+
+export async function withdrawBySupport(
+  entryId: number,
+  reason: string,
+  target: { claim_id?: number; ledger_id?: number; 器材编号?: string } = {},
+): Promise<ActionResult> {
+  const response = await request(`/api/equipment/tech-support/${entryId}/withdraw`, {
+    method: 'POST',
+    body: JSON.stringify({ values: { 撤出原因: reason, ...target } }),
+  })
+  return await response.json()
+}
+
+export async function withdrawClaim(claimId: number, reason: string): Promise<ActionResult> {
+  const response = await request(`/api/equipment/claims/${claimId}/withdraw`, {
+    method: 'POST',
+    body: JSON.stringify({ values: { 撤出原因: reason } }),
+  })
+  return await response.json()
+}
+
+export async function lookupClaims(values: Record<string, unknown>): Promise<{
+  items: Array<Record<string, unknown>>
+  total: number
+}> {
+  const response = await request('/api/equipment/claims/lookup', {
+    method: 'POST',
+    body: JSON.stringify({ values }),
+  })
+  if (!response.ok) throw new Error('领用办理情况读取失败')
+  return await response.json()
+}
+
+export async function listEquipmentLedger(): Promise<{
+  items: Array<Record<string, unknown>>
+  total: number
+}> {
+  const response = await request('/api/equipment/ledger')
+  if (!response.ok) throw new Error('器材台账读取失败')
+  return await response.json()
+}
+
+export async function listTechSupport(): Promise<{ items: EntryRow[]; total: number }> {
+  return await listEntries('tech_support')
+}

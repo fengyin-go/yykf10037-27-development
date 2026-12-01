@@ -7,7 +7,11 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.equipment_seed import EQUIPMENT_CLAIM_SEED, EQUIPMENT_SEED
 from app.seed import SEED_ROWS
+
+# 器材台账和领用凭单是跨业务的独立台账，不计入 20 个业务模块清单。
+EQUIPMENT_TABLES = {"equipment_ledger", "equipment_claim"}
 
 
 class Store:
@@ -15,9 +19,11 @@ class Store:
         self._tables: dict[str, list[dict[str, Any]]] = {
             name: [dict(row) for row in rows] for name, rows in SEED_ROWS.items()
         }
+        self._tables["equipment_ledger"] = [dict(row) for row in EQUIPMENT_SEED]
+        self._tables["equipment_claim"] = [dict(row) for row in EQUIPMENT_CLAIM_SEED]
 
     def module_names(self) -> list[str]:
-        return sorted(self._tables)
+        return sorted(name for name in self._tables if name not in EQUIPMENT_TABLES)
 
     def rows(self, module: str) -> list[dict[str, Any]]:
         return self._tables.setdefault(module, [])
@@ -52,6 +58,10 @@ class Store:
         if module not in self._tables:
             return []
         return [r for r in self._tables[module] if r.get(ref_field) == ref_id]
+
+    def next_id(self, module: str) -> int:
+        rows = self.rows(module)
+        return max((int(row.get("id", 0)) for row in rows), default=0) + 1
 
     def overview(self) -> dict[str, object]:
         modules: list[dict[str, object]] = []

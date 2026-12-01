@@ -51,6 +51,15 @@
           <td>{{ row.status }}</td>
           <td class="row-actions">
             <button
+              v-if="meta.key === 'team_deploy'"
+              class="link"
+              type="button"
+              :data-testid="`equipment-gap-${row.id}`"
+              @click="locateEquipment(row)"
+            >
+              按装备缺口找器材
+            </button>
+            <button
               v-for="action in meta.actions"
               :key="action"
               class="link"
@@ -86,6 +95,12 @@
       </form>
     </div>
 
+    <EquipmentPanel
+      v-if="meta.key === 'team_deploy' || meta.key === 'tech_support'"
+      :deploy-rows="meta.key === 'team_deploy' ? rows : []"
+      :focus-deploy-id="gapDeployId"
+    />
+
     <footer class="page-foot">
       <span>共 {{ total }} 条{{ meta.name }}记录</span>
       <span v-if="errorMessage" class="error-text">{{ errorMessage }}</span>
@@ -104,6 +119,7 @@ import {
   runAction as applyAction,
 } from '@/api/backend-service'
 import type { EntryRow } from '@/data/types'
+import EquipmentPanel from '@/components/EquipmentPanel.vue'
 
 const props = defineProps<{ moduleKey: string }>()
 const meta = moduleMeta(props.moduleKey)
@@ -113,6 +129,7 @@ const errorMessage = ref('')
 const filters = ref<Record<string, string>>({})
 const filterFields = meta.fields.slice(0, 3)
 const showCreate = ref(false)
+const gapDeployId = ref<number | null>(null)
 const creating = ref(false)
 const createValues = ref<Record<string, string>>({})
 const stats = computed(() => [
@@ -142,6 +159,14 @@ async function exportRows() {
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '导出失败'
   }
+}
+
+function locateEquipment(row: EntryRow) {
+  gapDeployId.value = null
+  gapDeployId.value = Number(row.id)
+  requestAnimationFrame(() => {
+    document.querySelector('[data-testid="equipment-panel"]')?.scrollIntoView({ behavior: 'smooth' })
+  })
 }
 
 function openCreate() {
